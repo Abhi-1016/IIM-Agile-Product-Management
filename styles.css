@@ -74,9 +74,18 @@ body {
 
 .add-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.625rem;
   padding: 1rem;
   border-bottom: 1px solid var(--border);
+}
+
+.input-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0.375rem;
+  align-items: stretch;
 }
 
 .task-input {
@@ -90,6 +99,33 @@ body {
   border-radius: var(--radius-sm);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.voice-status {
+  flex: 1 1 100%;
+  margin: -0.35rem 0 0;
+  font-size: 0.8rem;
+  color: var(--primary);
+}
+
+.btn-voice.listening {
+  color: #fff;
+  background: var(--danger);
+  animation: micPulse 1.2s ease infinite;
+}
+
+.btn-voice.listening:hover {
+  background: var(--danger);
+}
+
+@keyframes micPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(180, 83, 9, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(180, 83, 9, 0);
+  }
 }
 
 .task-input::placeholder {
@@ -482,8 +518,12 @@ body {
     flex-wrap: wrap;
   }
 
-  .task-input {
+  .input-row {
     flex: 1 1 100%;
+  }
+
+  .task-input {
+    flex: 1 1 auto;
   }
 
   .task-date {

@@ -14,6 +14,8 @@ const calPrevBtn = document.getElementById("cal-prev");
 const calNextBtn = document.getElementById("cal-next");
 const calTodayBtn = document.getElementById("cal-today");
 const calClearBtn = document.getElementById("cal-clear");
+const voiceBtn = document.getElementById("voice-btn");
+const voiceStatus = document.getElementById("voice-status");
 
 let tasks = loadTasks();
 let filter = "all";
@@ -316,6 +318,99 @@ calTodayBtn.addEventListener("click", () => {
 });
 
 calClearBtn.addEventListener("click", clearDateFilter);
+
+function setVoiceStatus(message) {
+  if (!message) {
+    voiceStatus.hidden = true;
+    voiceStatus.textContent = "";
+    return;
+  }
+  voiceStatus.hidden = false;
+  voiceStatus.textContent = message;
+}
+
+function initVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    voiceBtn.disabled = true;
+    voiceBtn.title = "Speech recognition is not supported in this browser";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = navigator.language || "en-US";
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.continuous = false;
+
+  let listening = false;
+  let preListenText = "";
+  let finalTranscript = "";
+
+  voiceBtn.addEventListener("click", () => {
+    if (listening) {
+      recognition.stop();
+      return;
+    }
+    try {
+      recognition.start();
+    } catch {
+      setVoiceStatus("Microphone is already active.");
+    }
+  });
+
+  recognition.onstart = () => {
+    listening = true;
+    preListenText = taskInput.value.trim();
+    finalTranscript = "";
+    voiceBtn.classList.add("listening");
+    voiceBtn.setAttribute("aria-label", "Stop listening");
+    setVoiceStatus("Listening… speak your task");
+    taskInput.focus();
+  };
+
+  recognition.onresult = (event) => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const text = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        finalTranscript += text;
+      } else {
+        interim += text;
+      }
+    }
+
+    const combined = [preListenText, finalTranscript, interim]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    taskInput.value = combined.slice(0, 200);
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    voiceBtn.classList.remove("listening");
+    voiceBtn.setAttribute("aria-label", "Dictate task");
+    setVoiceStatus("");
+
+    if (taskInput.value.trim()) {
+      taskInput.focus();
+    }
+  };
+
+  recognition.onerror = (event) => {
+    const messages = {
+      "not-allowed": "Microphone access denied. Allow mic permission and try again.",
+      "no-speech": "No speech detected. Tap the mic and try again.",
+      network: "Network error. Speech recognition needs an internet connection.",
+      aborted: "",
+    };
+    setVoiceStatus(messages[event.error] || "Could not recognize speech.");
+  };
+}
+
+initVoiceInput();
 
 render();
 taskInput.focus();
